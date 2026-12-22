@@ -2,6 +2,8 @@
 
 A complete one-room escape game that plays offline in a desktop browser from static files — no network requests, no build step. Open `game/index.html` and click to inspect.
 
+Single self-contained HTML file; no network calls, no API keys, no wallet required.
+
 Locked in a moonlit conservatory, you must open **three locks** before dawn:
 
 1. **The drawer** — something glints where the fern drinks.
