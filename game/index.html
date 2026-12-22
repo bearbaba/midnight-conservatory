@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Midnight Conservatory — Escape Room</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#070b14;color:#e8dfc8;font-family:Georgia,'Times New Roman',serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;overflow-x:hidden}
+header{width:min(1280px,100%);display:flex;justify-content:space-between;align-items:center;padding:10px 18px 4px}
+h1{font-size:26px;letter-spacing:3px;color:#f0d48a;text-shadow:0 2px 14px #000}
+h1 small{display:block;font-size:11px;letter-spacing:5px;color:#9db8a4}
+.hud{display:flex;gap:10px;align-items:center;font-size:15px}
+.chip{background:#13202b;border:1px solid #3d5a4a;border-radius:20px;padding:5px 14px}
+button{font-family:inherit;cursor:pointer;background:#1d3325;color:#f0d48a;border:1px solid #c9a44c;border-radius:8px;padding:6px 14px;font-size:14px}
+button:hover{background:#2a4a34}
+#stage{position:relative;width:min(1280px,100%);aspect-ratio:16/9;max-height:calc(100vh - 150px);margin:0 auto}
+#room{width:100%;height:100%;display:block;border-radius:6px;box-shadow:0 18px 60px #000}
+.hot{position:absolute;background:transparent;border:2px solid transparent;border-radius:12px;padding:0;transition:.18s}
+.hot:hover,.hot:focus-visible{border-color:rgba(240,212,138,.85);background:rgba(240,212,138,.10);box-shadow:0 0 22px rgba(240,212,138,.35)}
+.hot .tag{position:absolute;left:50%;bottom:-4px;transform:translate(-50%,100%);background:#0c1620ee;color:#f0d48a;border:1px solid #c9a44c;border-radius:12px;padding:2px 10px;font-size:12px;white-space:nowrap;opacity:0;pointer-events:none;transition:.15s;z-index:5}
+.hot:hover .tag{opacity:1}
+#bar{width:min(1280px,100%);display:flex;gap:14px;align-items:stretch;padding:10px 18px 16px}
+#msg{flex:1;background:#0e1a24;border:1px solid #33503f;border-radius:10px;padding:10px 16px;font-size:16px;line-height:1.45;min-height:64px}
+#msg b{color:#f0d48a}
+#inv{display:flex;gap:8px;align-items:center;background:#0e1a24;border:1px solid #33503f;border-radius:10px;padding:8px 12px}
+#inv .lab{font-size:11px;letter-spacing:2px;color:#9db8a4;writing-mode:vertical-rl}
+.slot{width:58px;height:58px;border:1px dashed #4a6a55;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;background:#0a141d;position:relative}
+.slot span{font-size:9px;color:#cfe3d2;letter-spacing:.4px;text-align:center;line-height:1.1}
+.slot.full{border-style:solid;border-color:#c9a44c;background:#1a2a1e}
+#modal{position:fixed;inset:0;background:rgba(3,6,10,.78);display:none;align-items:center;justify-content:center;z-index:20}
+#modal.open{display:flex}
+.panel{background:linear-gradient(160deg,#1b2b22,#0e1a24);border:2px solid #c9a44c;border-radius:16px;padding:26px 32px;max-width:520px;width:92%;text-align:center;box-shadow:0 24px 80px #000}
+.panel h2{color:#f0d48a;letter-spacing:2px;margin-bottom:10px;font-size:22px}
+.panel p{line-height:1.55;margin-bottom:14px}
+#pad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin:12px auto}
+#pad button{font-size:22px;padding:12px 0;background:#132a1e}
+#code{font-size:34px;letter-spacing:12px;background:#05090d;border:1px inset #3d5a4a;border-radius:8px;padding:6px 0 6px 12px;color:#8ef0b2;font-family:monospace;min-height:56px}
+.dials{display:flex;gap:26px;justify-content:center;margin:16px 0}
+.dial{width:96px;height:96px;border-radius:50%;border:6px solid #8a6a2a;background:radial-gradient(circle at 35% 30%,#3d5a4a,#12241a 70%);position:relative;cursor:pointer;transition:transform .35s}
+.dial::after{content:'';position:absolute;left:50%;top:6px;width:8px;height:34px;margin-left:-4px;border-radius:4px;background:#f0d48a}
+.dialwrap{font-size:13px;color:#cfe3d2}
+.note{background:#e9dcb8;color:#3a2c14;border-radius:4px;padding:20px 24px;font-style:italic;line-height:1.7;transform:rotate(-1.2deg);box-shadow:0 10px 30px #000;margin:10px 0 16px}
+#title{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 35%,rgba(20,44,36,.88),rgba(3,6,10,.97));display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:30;text-align:center;padding:20px}
+#title h1{font-size:54px}
+#title p{max-width:620px;line-height:1.65;margin:18px 0 24px;font-size:17px}
+#title button{font-size:19px;padding:12px 38px;border-radius:30px}
+.hidden{display:none!important}
+@keyframes flick{0%,100%{opacity:1}50%{opacity:.55}}
+.flame{animation:flick 1.6s infinite}
+@keyframes drift{from{transform:translateY(0)}to{transform:translateY(-14px)}}
+.firefly{animation:drift 3s ease-in-out infinite alternate}
+@media(max-width:760px){h1{font-size:18px}#msg{font-size:14px}.slot{width:46px;height:46px;font-size:20px}}
+</style></head><body>
+<header><h1>THE MIDNIGHT CONSERVATORY<small>AN ESCAPE ROOM IN ONE FRAME</small></h1>
+<div class="hud"><span class="chip">⏱ <span id="clock">00:00</span></span><span class="chip">🔓 <span id="locks">0 / 3 locks</span></span>
+<button id="hintBtn">💡 Hint (<span id="hints">3</span>)</button><button id="soundBtn">🔊</button></div></header>
+
+<div id="stage">
+<svg id="room" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-label="A moonlit conservatory room">
+<defs>
+<linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3a2e"/><stop offset=".7" stop-color="#12261d"/><stop offset="1" stop-color="#0a1811"/></linearGradient>
+<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3421"/><stop offset="1" stop-color="#241608"/></linearGradient>
+<radialGradient id="moon" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fdf6d8"/><stop offset=".8" stop-color="#e8ddae"/><stop offset="1" stop-color="#cbbd84"/></radialGradient>
+<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd98a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
+<linearGradient id="door" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3c2a16"/><stop offset=".5" stop-color="#5a4020"/><stop offset="1" stop-color="#33240f"/></linearGradient>
+<linearGradient id="dawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9b0"/><stop offset=".55" stop-color="#ffb36b"/><stop offset="1" stop-color="#7fb069"/></linearGradient>
+</defs>
+<rect width="1280" height="720" fill="url(#wall)"/>
+<!-- wallpaper vines -->
+<g stroke="#2a5240" stroke-width="3" fill="none" opacity=".55">
+<path d="M60 0 q30 180 -10 360 q-30 150 10 260"/><path d="M1220 0 q-30 200 10 380 q25 140 -5 240"/>
+<path d="M420 0 q15 120 -5 240"/><path d="M860 0 q-15 120 5 240"/></g>
+<g fill="#35684e" opacity=".7"><ellipse cx="70" cy="150" rx="16" ry="8" transform="rotate(-40 70 150)"/><ellipse cx="45" cy="330" rx="16" ry="8" transform="rotate(35 45 330)"/><ellipse cx="1215" cy="200" rx="16" ry="8" transform="rotate(40 1215 200)"/><ellipse cx="1240" cy="420" rx="16" ry="8" transform="rotate(-35 1240 420)"/></g>
+<!-- arched window + moon -->
+<g><path d="M470 430 V170 a170 150 0 0 1 340 0 V430 Z" fill="#0a1a2e" stroke="#6b5322" stroke-width="10"/>
+<circle cx="712" cy="150" r="46" fill="url(#moon)"/><circle cx="695" cy="138" r="8" fill="#d8c995"/><circle cx="728" cy="166" r="6" fill="#d8c995"/>
+<g fill="#fff8d6"><circle cx="530" cy="120" r="3"/><circle cx="575" cy="80" r="2.4"/><circle cx="620" cy="150" r="2.8"/><circle cx="560" cy="210" r="2.2"/><circle cx="660" cy="95" r="2.6"/><circle cx="770" cy="230" r="2.4"/><circle cx="520" cy="300" r="2.2"/><circle cx="745" cy="320" r="2.6"/></g>
+<path d="M640 40 V430 M470 250 H810 M505 430 L640 120 L775 430" stroke="#6b5322" stroke-width="7" fill="none"/>
+<path d="M470 430 h340 l26 44 H444 Z" fill="#2c1d0e"/>
+<g stroke="#9fd8ff" stroke-width="2" opacity=".35"><path d="M520 180 l-14 44"/><path d="M600 260 l-14 44"/><path d="M720 300 l-14 44"/><path d="M560 340 l-14 44"/></g></g>
+<!-- constellation painting: clue in plain sight -->
+<g id="painting"><rect x="128" y="92" width="250" height="196" rx="6" fill="#0b1e33" stroke="#c9a44c" stroke-width="9"/>
+<g stroke="#7fb6d9" stroke-width="2" opacity=".8"><path d="M168 240 L205 190 L238 222 L268 160 L300 205 L335 140" fill="none"/></g>
+<g fill="#ffeeb0"><circle cx="168" cy="240" r="6"/><circle cx="205" cy="190" r="5"/><circle cx="238" cy="222" r="6"/><circle cx="268" cy="160" r="5"/><circle cx="300" cy="205" r="6"/><circle cx="335" cy="140" r="7"/></g>
+<g font-family="Georgia" font-size="21" fill="#f0d48a" text-anchor="middle"><text x="205" y="172">3</text><text x="268" y="142">1</text><text x="335" y="122">4</text></g>
+<text x="253" y="272" text-anchor="middle" font-family="Georgia" font-size="15" fill="#cfe3d2" font-style="italic">“the gardener counts her stars”</text></g>
+<!-- wall clock -->
+<g><circle cx="905" cy="150" r="58" fill="#e9dcb8" stroke="#6b5322" stroke-width="9"/>
+<g stroke="#3a2c14" stroke-width="4"><path d="M905 104 v12 M905 184 v12 M859 150 h12 M939 150 h12"/></g>
+<path d="M905 150 L905 112 M905 150 L932 166" stroke="#3a2c14" stroke-width="6" stroke-linecap="round"/>
+<circle cx="905" cy="150" r="6" fill="#8a6a2a"/></g>
+<!-- bookshelf -->
+<g><rect x="70" y="330" width="190" height="250" fill="#2c1d0e" stroke="#4a3421" stroke-width="6"/>
+<g id="books"></g><rect x="70" y="408" width="190" height="9" fill="#4a3421"/><rect x="70" y="492" width="190" height="9" fill="#4a3421"/></g>
+<!-- desk with drawer -->
+<g><rect x="300" y="468" width="300" height="20" rx="4" fill="#5a4020"/><rect x="318" y="488" width="16" height="120" fill="#3c2a16"/><rect x="566" y="488" width="16" height="120" fill="#3c2a16"/>
+<rect id="drawer" x="400" y="492" width="150" height="52" rx="5" fill="#4a3421" stroke="#c9a44c" stroke-width="3"/>
+<circle id="drawerKnob" cx="475" cy="518" r="9" fill="#c9a44c"/><rect id="drawerLock" x="466" y="528" width="18" height="14" rx="3" fill="#8a6a2a"/>
+<!-- candle + orrery on desk -->
+<circle cx="352" cy="430" r="52" fill="url(#glow)"/><rect x="344" y="428" width="16" height="40" rx="3" fill="#e9dcb8"/><ellipse class="flame" cx="352" cy="416" rx="7" ry="13" fill="#ffb36b"/>
+<g id="orrery"><circle cx="520" cy="420" r="34" fill="none" stroke="#c9a44c" stroke-width="3"/><circle cx="520" cy="420" r="11" fill="#f0d48a"/><circle id="planet1" cx="554" cy="420" r="7" fill="#7fb6d9"/><circle id="planet2" cx="496" cy="396" r="5" fill="#e08a8a"/><rect x="512" y="452" width="16" height="16" fill="#6b5322"/></g></g>
+<!-- fern pot hiding brass key -->
+<g id="fern"><path d="M648 560 h84 l-12 62 h-60 Z" fill="#8a4a2a"/><rect x="642" y="546" width="96" height="18" rx="5" fill="#a85a34"/>
+<g stroke="#3f9e63" stroke-width="7" fill="none" stroke-linecap="round"><path d="M690 600 q-60 -70 -105 -78"/><path d="M690 600 q-25 -95 -70 -130"/><path d="M690 600 q5 -105 -18 -155"/><path d="M690 600 q40 -95 88 -122"/><path d="M690 600 q68 -62 112 -66"/></g>
+<g fill="#57c47e"><ellipse cx="600" cy="500" rx="17" ry="8" transform="rotate(-35 600 500)"/><ellipse cx="672" cy="462" rx="17" ry="8" transform="rotate(-70 672 462)"/><ellipse cx="762" cy="492" rx="17" ry="8" transform="rotate(30 762 492)"/></g></g>
+<!-- safe with keypad -->
+<g><rect x="800" y="452" width="168" height="168" rx="12" fill="#22303a" stroke="#546a76" stroke-width="7"/>
+<circle cx="884" cy="522" r="42" fill="#16222b" stroke="#c9a44c" stroke-width="5"/>
+<g id="safeDots" fill="#8ef0b2"></g>
+<rect x="838" y="582" width="92" height="22" rx="5" fill="#0a141d"/><text x="884" y="598" text-anchor="middle" font-family="monospace" font-size="15" fill="#8ef0b2" id="safeLabel">LOCKED</text></g>
+<!-- steam pipes + valves -->
+<g stroke="#7a8a92" stroke-width="17" fill="none"><path d="M1010 640 V300 q0 -34 34 -34 h60"/><path d="M1062 640 V380"/><path d="M1114 640 V330"/></g>
+<g id="valves"></g>
+<rect x="985" y="640" width="180" height="46" rx="8" fill="#2c3a42" stroke="#546a76" stroke-width="5"/>
+<text x="1075" y="669" text-anchor="middle" font-family="Georgia" font-size="16" fill="#cfe3d2">steam grate</text>
+<!-- door -->
+<g id="doorG"><rect x="1150" y="196" width="118" height="420" fill="url(#dawn)" opacity="0" id="dawnRect"/>
+<rect id="doorLeaf" x="1150" y="196" width="118" height="420" fill="url(#door)" stroke="#20140a" stroke-width="7"/>
+<g stroke="#20140a" stroke-width="4"><path d="M1179 196 V616 M1209 196 V616 M1239 196 V616"/></g>
+<circle cx="1209" cy="300" r="34" fill="none" stroke="#c9a44c" stroke-width="6"/><circle id="moonSocket" cx="1209" cy="300" r="15" fill="#16222b" stroke="#8a6a2a" stroke-width="4"/>
+<circle cx="1172" cy="430" r="11" fill="#c9a44c"/><rect x="1164" y="448" width="16" height="24" rx="4" fill="#8a6a2a"/>
+<text x="1209" y="180" text-anchor="middle" font-family="Georgia" font-size="17" fill="#f0d48a" letter-spacing="3">EXIT</text></g>
+<!-- floor + rug -->
+<path d="M0 616 H1280 V720 H0 Z" fill="url(#floor)"/>
+<g stroke="#1c1006" stroke-width="3" opacity=".6"><path d="M0 652 H1280 M0 688 H1280"/></g>
+<ellipse cx="640" cy="668" rx="330" ry="38" fill="#5e2430" opacity=".85"/><ellipse cx="640" cy="668" rx="270" ry="28" fill="none" stroke="#c9a44c" stroke-width="3" opacity=".6"/>
+<g fill="#ffe98a"><circle class="firefly" cx="430" cy="330" r="3.4"/><circle class="firefly" cx="850" cy="360" r="3" style="animation-delay:-1s"/><circle class="firefly" cx="240" cy="420" r="3" style="animation-delay:-2s"/><circle class="firefly" cx="1020" cy="200" r="3.2" style="animation-delay:-.5s"/></g>
+</svg>
+<div id="hots"></div>
+</div>
+
+<div id="bar"><div id="msg">Click anything that catches your eye.</div>
+<div id="inv"><div class="lab">INVENTORY</div><div id="slots" style="display:flex;gap:8px"></div></div></div>
+
+<div id="modal"><div class="panel" id="panel"></div></div>
+<div id="title"><h1>🌙 THE MIDNIGHT<br>CONSERVATORY</h1>
+<p>The gardener locked you in with her fern, her stars and her steam pipes — and left before dawn.
+Find <b>three locks</b>, read the clue hiding in plain sight, and open the door before the kettle boils.
+Keyboard: <b>1–9</b> inspect, <b>H</b> hint, <b>Esc</b> close.</p>
+<button id="startBtn">🔑 Step inside</button></div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const S={started:false,t0:0,elapsed:0,hints:3,sound:true,inv:[],flags:{},code:'',dials:[0,0,0],locks:0,escaped:false};
+const ITEMS={brass:{icon:'🗝️',name:'Brass key'},crank:{icon:'⚙️',name:'Crank handle'},note:{icon:'📜',name:'Valve note'},moon:{icon:'🌕',name:'Moonstone'},iron:{icon:'🔑',name:'Iron key'}};
+let AC=null;function beep(f=660,d=.12,type='sine',g=.06){if(!S.sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,AC.currentTime);v.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function chime(ok=true){ok?[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.22,'triangle',.07),i*95)):[220,185].forEach((f,i)=>setTimeout(()=>beep(f,.2,'square',.04),i*130))}
+function msg(h){$('#msg').innerHTML=h}
+function renderInv(){const el=$('#slots');el.innerHTML='';for(let i=0;i<5;i++){const k=S.inv[i],d=document.createElement('div');d.className='slot'+(k?' full':'');d.innerHTML=k?ITEMS[k].icon+'<span>'+ITEMS[k].name+'</span>':'<span>empty</span>';el.appendChild(d)}
+$('#locks').textContent=S.locks+' / 3 locks';$('#hints').textContent=S.hints}
+function give(k){if(!S.inv.includes(k)){S.inv.push(k);renderInv();beep(880,.18,'triangle',.08)}}
+function has(k){return S.inv.includes(k)}
+function openPanel(html){$('#panel').innerHTML=html;$('#modal').classList.add('open')}
+function closePanel(){$('#modal').classList.remove('open')}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closePanel()});
+// books
+(()=>{const cols=['#7a2e2e','#2e5a7a','#2e7a4a','#7a5a2e','#5a2e7a','#a85a34','#33503f'];let h='';for(let r=0;r<3;r++){let x=82;const y=[356,440,524][r];while(x<238){const w=13+((x*7+r*13)%10),ht=44+((x+r*7)%12);h+='<rect x="'+x+'" y="'+(y+52-ht)+'" width="'+w+'" height="'+ht+'" rx="2" fill="'+cols[(x+r)%7]+'"/>';x+=w+3}}$('#books').innerHTML=h;
+let v='';const vc=['#e05a5a','#57c47e','#5a8ae0'];[1010,1062,1114].forEach((x,i)=>{v+='<g transform="translate('+x+' 452)"><circle r="27" fill="none" stroke="'+vc[i]+'" stroke-width="9"/><path d="M-27 0 H27 M0 -27 V27" stroke="'+vc[i]+'" stroke-width="7"/><circle r="8" fill="#c9a44c"/></g>'});$('#valves').innerHTML=v;
+let d='';for(let i=0;i<9;i++)d+='<circle cx="'+(862+(i%3)*22)+'" cy="'+(500+Math.floor(i/3)*22)+'" r="6"/>';$('#safeDots').innerHTML=d})();
+const HOT=[
+{id:'painting',x:9.4,y:11,w:20.5,h:29,label:'Constellation painting'},
+{id:'clock',x:65.5,y:11,w:10,h:18,label:'Wall clock'},
+{id:'shelf',x:4.6,y:45,w:15.8,h:36,label:'Bookshelf'},
+{id:'desk',x:22.5,y:55,w:25,h:33,label:'Desk & drawer'},
+{id:'fern',x:43,y:58,w:24,h:36,label:'Fern pot'},
+{id:'safe',x:61.5,y:61,w:14.5,h:25,label:'Safe & keypad'},
+{id:'valves',x:75.5,y:36,w:15,h:60,label:'Steam valves'},
+{id:'door',x:88.5,y:24,w:10.5,h:62,label:'Exit door'}];
+HOT.forEach((h,i)=>{const b=document.createElement('button');b.className='hot';b.dataset.id=h.id;
+b.style.cssText='left:'+h.x+'%;top:'+h.y+'%;width:'+h.w+'%;height:'+h.h+'%';
+b.innerHTML='<span class="tag">'+(i+1)+' · '+h.label+'</span>';b.onclick=()=>inspect(h.id);$('#hots').appendChild(b)});
+function lockDone(n,text){S.locks++;renderInv();chime(true);msg(text)}
+function inspect(id){if(!S.started||S.escaped)return;beep(520,.07,'triangle',.04);
+if(id==='painting')openPanel('<h2>✨ The Gardener’s Stars</h2><p>Six stars, one crooked constellation. Three are ringed in gold and numbered, left to right:</p><p style="font-size:40px;letter-spacing:14px;color:#f0d48a">3 · 1 · 4</p><p><i>A clue in plain sight — somebody’s code, surely.</i></p><button onclick="closePanel()">Step back</button>');
+else if(id==='clock')msg('🕰️ The clock stopped at <b>4:20</b> — tea time, forever. A tiny engraving reads: <i>“wind me when the planets agree.”</i>');
+else if(id==='shelf'){if(!S.flags.book){S.flags.book=1;msg('📚 Between <i>Herbs for Insomniacs</i> and <i>Steam, Vol. II</i> someone pencilled: <b>“fern keeps what hands forget.”</b>')}else msg('📚 The books smell of rain and peppermint. Nothing else hides here.')}
+else if(id==='fern'){if(!S.flags.brass){S.flags.brass=1;give('brass');msg('🌿 Under the fern pot, in damp soil: a <b>brass key</b>! Added to your inventory.')}else msg('🌿 The fern rustles approvingly. The soil holds no more secrets.')}
+else if(id==='desk'){if(S.flags.drawer)msg('🗄️ The drawer hangs open and empty. The candle gutters in a draught from the door.');
+else if(has('brass')){S.flags.drawer=1;give('crank');give('note');$('#drawer').setAttribute('fill','#6a4a26');lockDone(1,'🔓 <b>Lock 1 of 3 open!</b> The brass key turns. Inside the drawer: a <b>crank handle</b> and a folded <b>valve note</b>.')}
+else msg('🗄️ A handsome desk. The drawer is <b>locked</b> — a small brass keyhole winks at you.')}
+else if(id==='safe'){if(S.flags.safe)msg('🔐 The safe stands open, moonlight pooling where the moonstone lay.');
+else if(!S.flags.orrery)msg('🔐 A safe with a <b>keypad</b>. Its dial is dark — it wants power, or a planet or two, before it will listen.');
+else keypadPanel()}
+else if(id==='valves')valvePanel();
+else if(id==='door')doorPanel()}
+function keypadPanel(){S.code='';openPanel('<h2>🔐 Safe Keypad</h2><div id="code">···</div><div id="pad">'+
+[1,2,3,4,5,6,7,8,9,'⌫',0,'⏎'].map(k=>'<button onclick="pressKey(\''+k+'\')">'+k+'</button>').join('')+
+'</div><p>Three digits. The stars may know.</p><button onclick="closePanel()">Step back</button>')}
+function pressKey(k){beep(700+Math.random()*200,.06,'square',.03);
+if(k==='⌫')S.code=S.code.slice(0,-1);else if(k==='⏎'){if(S.code==='314'){S.flags.safe=1;give('moon');$('#safeLabel').textContent='OPEN';closePanel();lockDone(2,'🔓 <b>Lock 2 of 3 open!</b> 3-1-4 — the safe sighs and swings wide. Inside, on green velvet: a <b>moonstone</b>, cool as pond water.')}
+else{chime(false);S.code='';$('#code').textContent='✕✕✕';setTimeout(()=>{const c=$('#code');if(c)c.textContent='···'},600)}return}
+else if(S.code.length<3)S.code+=k;
+const c=$('#code');if(c)c.textContent=(S.code+'···').slice(0,3)}
+function valvePanel(){if(S.flags.grate){msg('♨️ Steam curls happily through the open grate. The iron key is yours.');return}
+if(!has('note')){msg('♨️ Three painted valves — <b style="color:#e05a5a">red</b>, <b style="color:#57c47e">green</b>, <b style="color:#5a8ae0">blue</b> — guard a steam grate. Turning them blind sounds like a scalding. Find the order first.');return}
+openPanel('<h2>♨️ Steam Valves</h2><div class="note">“First the <b>leaf</b> drinks, then the <b>sky</b> sighs,<br>then the <b>ember</b> sleeps. — M.”</div><div class="dials">'+
+['#e05a5a|ember','#57c47e|leaf','#5a8ae0|sky'].map((v,i)=>{const[c,n]=v.split('|');return '<div class="dialwrap"><div class="dial" id="dial'+i+'" style="border-color:'+c+'" onclick="turnDial('+i+')"></div>'+n+' · <span id="dialN'+i+'">'+S.dials[i]+'</span>/3</div>'}).join('')+
+'</div><p>Click a valve to turn it. Set each to its place in the rhyme: leaf 1st, sky 2nd, ember 3rd — then pull the lever.</p><button onclick="pullLever()">⚙️ Pull the lever</button> <button onclick="closePanel()">Step back</button>')}
+function turnDial(i){S.dials[i]=(S.dials[i]+1)%4;beep(300+i*120,.1,'triangle',.06);const d=$('#dial'+i);if(d){d.style.transform='rotate('+(S.dials[i]*90)+'deg)';$('#dialN'+i).textContent=S.dials[i]}}
+function pullLever(){if(S.dials[1]===1&&S.dials[2]===2&&S.dials[0]===3){S.flags.grate=1;give('iron');closePanel();lockDone(3,'🔓 <b>Lock 3 of 3 open!</b> Leaf, sky, ember — steam bows out and the grate clangs open. Beneath it: an <b>iron key</b>, still warm.')}
+else{chime(false);msg('♨️ <b>Hisss!</b> A jet of steam scolds your eyebrows. The rhyme order is wrong — leaf first, sky second, ember last.')}}
+function doorPanel(){if(has('moon')&&has('iron'))escapeRoom();
+else{const miss=[];if(!has('moon'))miss.push('the round socket above the handle is empty — something moon-shaped belongs there');if(!has('iron'))miss.push('the keyhole wants a heavy iron key');
+msg('🚪 The exit door. '+miss.join('; ')+'. <b>'+S.locks+' of 3 locks</b> open so far.')}}
+function escapeRoom(){S.escaped=true;S.elapsed=Math.floor((Date.now()-S.t0)/1000);chime(true);setTimeout(()=>chime(true),350);
+$('#dawnRect').setAttribute('opacity','1');const leaf=$('#doorLeaf');leaf.style.transition='all 1.6s';leaf.setAttribute('x','1252');leaf.setAttribute('width','16');
+const m=String(Math.floor(S.elapsed/60)).padStart(2,'0'),s=String(S.elapsed%60).padStart(2,'0');
+const rank=S.elapsed<240?'🌟 Master of the Conservatory':S.elapsed<420?'🌙 Dawn Gardener':'🌱 Persistent Sprout';
+setTimeout(()=>openPanel('<h2>🌅 You escaped!</h2><p>The moonstone clicks into its socket, the iron key turns like it missed you, and dawn pours through the conservatory door.</p><p style="font-size:22px">⏱ '+m+':'+s+' &nbsp;·&nbsp; 💡 '+(3-S.hints)+' hints used</p><p style="font-size:20px;color:#f0d48a">'+rank+'</p><button onclick="location.reload()">↻ Play again</button>'),900);
+msg('🌅 <b>Free!</b> Dawn, birdsong, and a fern that will tell no one.')}
+document.addEventListener('click',e=>{ // orrery crank via desk area double-purpose
+});
+setInterval(()=>{if(S.started&&!S.escaped){const e=Math.floor((Date.now()-S.t0)/1000);$('#clock').textContent=String(Math.floor(e/60)).padStart(2,'0')+':'+String(e%60).padStart(2,'0')}},500);
+$('#hintBtn').onclick=()=>{if(S.hints<=0){msg('💡 No hints left — the fern believes in you.');return}S.hints--;renderInv();
+msg('💡 '+(!S.flags.brass?'Something glints where the fern drinks.':!S.flags.drawer?'Brass fits brass. Try the desk.':!S.flags.orrery?'The crank belongs to the little planets on the desk — click the desk again.':!S.flags.safe?'The painting numbers the stars. The keypad wants three digits.':!S.flags.grate?'Read the valve note: leaf, sky, ember.':'Moonstone in the socket, iron in the keyhole. The door, quickly!'))};
+$('#soundBtn').onclick=e=>{S.sound=!S.sound;e.target.textContent=S.sound?'🔊':'🔇'};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePanel();
+if(e.key>='1'&&e.key<='8')inspect(HOT[+e.key-1].id);
+if(e.key.toLowerCase()==='h')$('#hintBtn').click()});
+// crank the orrery: clicking desk after drawer open
+const deskBtn=()=>document.querySelector('[data-id="desk"]');
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-id="desk"]')&&S.flags.drawer&&has('crank')&&!S.flags.orrery){
+S.flags.orrery=1;let a=0;const iv=setInterval(()=>{a+=.25;const p1=$('#planet1'),p2=$('#planet2');
+p1.setAttribute('cx',520+34*Math.cos(a));p1.setAttribute('cy',420+34*Math.sin(a));
+p2.setAttribute('cx',520+34*Math.cos(-a*1.7));p2.setAttribute('cy',420+34*Math.sin(-a*1.7));
+if(a>6.3){clearInterval(iv);beep(1046,.3,'triangle',.08)}},40);
+setTimeout(()=>msg('🪐 The crank fits the orrery! Planets whirl, align — and across the room the <b>safe keypad lights up</b>. Now it will listen.'),500)}});
+function start(){S.started=true;S.t0=Date.now();$('#title').classList.add('hidden');renderInv();
+msg('🌙 Rain on glass, steam in the pipes, three locks between you and dawn. <b>Click to inspect</b> — the painting, the fern, the desk…')}
+$('#startBtn').onclick=start;renderInv();
+// screenshot states: ?shot=room|keypad|valves|escape
+const shot=new URLSearchParams(location.search).get('shot');
+if(shot){start();S.flags={brass:1,drawer:1,orrery:1};S.inv=['brass','crank','note'];S.locks=1;S.t0=Date.now()-187000;renderInv();
+$('#drawer').setAttribute('fill','#6a4a26');
+if(shot==='room')msg('🔓 <b>Lock 1 of 3 open!</b> Drawer looted: crank handle + valve note. The safe keypad glows, waiting for three digits.');
+if(shot==='keypad'){keypadPanel();S.code='31';$('#code').textContent='31·'}
+if(shot==='valves'){S.dials=[3,1,2];valvePanel();[0,1,2].forEach(i=>{const d=$('#dial'+i);if(d)d.style.transform='rotate('+(S.dials[i]*90)+'deg)'})}
+if(shot==='escape'){S.inv.push('moon','iron');S.locks=3;renderInv();escapeRoom()}
+if(shot==='playthrough'){S.flags={};S.inv=[];S.locks=0;renderInv();
+inspect('fern');inspect('desk');document.querySelector('[data-id="desk"]').click();
+inspect('safe');pressKey('3');pressKey('1');pressKey('4');pressKey('⏎');
+S.dials=[3,1,2];pullLever();inspect('door');
+document.title='PLAYTHROUGH locks='+S.locks+' escaped='+S.escaped+' inv='+S.inv.join(',')}}
+</script>
+</body></html>
